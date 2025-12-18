@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>How might we?</title>
+
+<!-- Karla -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  body {
+    font-family: 'Karla', system-ui, -apple-system, sans-serif;
+  }
+
+  .viewport {
+    overflow: hidden;
+    width: 100%;
+    min-height: 360px;
+    position: relative;
+  }
+
+  .track {
+    display: flex;
+    gap: 16px;
+    transition: transform 1.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    will-change: transform;
+  }
+
+  .perspective {
+    perspective: 1200px;
+  }
+
+  .card {
+    width: min(220px, calc(100vw - 48px));
+    height: min(320px, calc((100vw - 48px) * 1.45));
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border-radius: 24px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 640px) {
+    .card {
+      width: min(200px, calc(100vw - 48px));
+      height: min(290px, calc((100vw - 48px) * 1.45));
+    }
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    backface-visibility: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 24px);
+    text-align: center;
+  }
+
+  .front {
+    background: white;
+    transform: rotateY(180deg);
+    font-size: clamp(16px, 4vw, 19px);
+    font-weight: 400;
+    color: #111;
+    line-height: 1.3;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  /* category colors */
+  .pink {
+    background: linear-gradient(135deg, #f5b6cc, #eb9db7);
+    background-image: url(pinkbg.jpg);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .blue {
+    background: linear-gradient(135deg, #b6ccf5, #9db7eb);
+  }
+  .yellow {
+    background: linear-gradient(135deg, #f4e4a6, #f0d97c);
+  }
+  .orange {
+    background: linear-gradient(135deg, #f6c29f, #eea776);
+  }
+</style>
+</head>
+
+<body class="bg-neutral-100 min-h-screen flex justify-center px-4 py-4 sm:py-8">
+
+<main class="w-full max-w-sm space-y-4 sm:space-y-6">
+
+  <!-- HEADER -->
+  <header class="text-center space-y-3">
+    <h1 style="font-size:clamp(32px, 8vw, 46px); font-weight:600; line-height:1.1;">
+      How might we?
+    </h1>
+    <p style="font-size:clamp(14px, 3.5vw, 16px); font-weight:400; color:#525252;">
+      Kreatywne pytania, które pomagają spojrzeć na problem z nowej perspektywy
+    </p>
+
+    <select id="category"
+      style="font-size:clamp(13px, 3.5vw, 14px); font-weight:400;"
+      class="w-full border rounded-xl px-4 py-4">
+      <option value="all">Wszystkie pytania</option>
+      <option value="problem">Zrozumieć problem</option>
+      <option value="perspective">Zmienić perspektywę</option>
+      <option value="ease">Ułatwić sobie życie</option>
+      <option value="action">Ruszyć do przodu</option>
+    </select>
+  </header>
+
+  <!-- CARDS -->
+  <div class="viewport perspective">
+    <div id="track" class="track"></div>
+  </div>
+
+  <!-- BUTTON -->
+  <button onclick="drawCard()"
+    style="font-size:clamp(16px, 4vw, 19px); font-weight:600;"
+    class="w-full py-4 rounded-full bg-red-800 text-white">
+    Losuj pytanie
+  </button>
+
+</main>
+
+<script>
+const categories = {
+  problem: {
+    color: "pink",
+    questions: [
+      "Co tak naprawdę tutaj nie działa?",
+      "Jaki problem próbujemy rozwiązać?",
+      "Gdzie pojawia się największa trudność?",
+      "Co jest tu bardziej skomplikowane niż powinno?",
+      "Co dokładnie powoduje frustrację?",
+      "Co jest objawem, a co prawdziwym problemem?",
+      "Dlaczego to w ogóle jest problem?",
+      "Co działa gorzej, niż się spodziewaliśmy?"
+    ]
+  },
+  perspective: {
+    color: "blue",
+    questions: [
+      "Jak spojrzałby na to ktoś z zewnątrz?",
+      "Co byśmy zrobili, gdyby nie było żadnych ograniczeń?",
+      "Jak wyglądałoby to, gdybyśmy zaczęli od zera?",
+      "Jak wyglądałaby najprostsza wersja tego rozwiązania?",
+      "Co by się zmieniło, gdyby to nie było takie ważne?",
+      "Jak wyglądałby najgorszy możliwy scenariusz?",
+      "Jak wyglądałby idealny scenariusz?",
+      "Jak ktoś inny mógłby to rozwiązać?"
+    ]
+  },
+  ease: {
+    color: "yellow",
+    questions: [
+      "Jak można to uprościć?",
+      "Co można usunąć zamiast dodawać?",
+      "Jak zrobić to mniejszym wysiłkiem?",
+      "Jak można to zrobić szybciej?",
+      "Co sprawia, że to jest trudne?",
+      "Jak mogłoby to być mniej męczące?",
+      "Jak zrobić to bardziej intuicyjnie?",
+      "Co można zautomatyzować lub pominąć?"
+    ]
+  },
+  action: {
+    color: "orange",
+    questions: [
+      "Jaki jest najmniejszy możliwy krok?",
+      "Co można zrobić już dziś?",
+      "Co stanie się, jeśli nic nie zrobimy?",
+      "Jaka decyzja da najwięcej efektu?",
+      "Od czego najlepiej zacząć?",
+      "Co można przetestować bez dużego ryzyka?",
+      "Jaki ruch odblokuje kolejne kroki?",
+      "Co możemy zrobić w 10 minut?"
+    ]
+  }
+};
+
+const track = document.getElementById("track");
+const select = document.getElementById("category");
+let cards = [];
+
+function buildCards() {
+  track.innerHTML = "";
+  cards = [];
+
+  const selected = select.value;
+  const source = selected === "all"
+    ? Object.values(categories)
+    : [categories[selected]];
+
+  source.forEach(cat => {
+    cat.questions.forEach(q => {
+      const card = document.createElement("div");
+      card.className = `card ${cat.color}`;
+
+      card.innerHTML = `
+        <div class="face ${cat.color}"></div>
+        <div class="face front">${q}</div>
+      `;
+
+      track.appendChild(card);
+      cards.push(card);
+    });
+  });
+
+  // Wait for layout to complete before calculating positions
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      // Center the first card on load
+      if (cards.length > 0) {
+        const viewportWidth = document.querySelector(".viewport").offsetWidth;
+        const cardWidth = cards[0].offsetWidth + 16;
+        const offset = (viewportWidth / 2) - (cardWidth / 2);
+        track.style.transform = `translateX(${offset}px)`;
+      } else {
+        track.style.transform = "translateX(0)";
+      }
+    });
+  });
+}
+
+// Wait for DOM to be ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', buildCards);
+} else {
+  buildCards();
+}
+
+select.addEventListener("change", buildCards);
+
+// Recalculate on resize for mobile orientation changes
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    if (cards.length > 0) {
+      const viewportWidth = document.querySelector(".viewport").offsetWidth;
+      const cardWidth = cards[0].offsetWidth + 16;
+      const currentIndex = Math.round((parseFloat(track.style.transform.match(/-?\d+\.?\d*/)?.[0] || 0) + viewportWidth / 2) / cardWidth);
+      const offset = (currentIndex * cardWidth) - (viewportWidth / 2) + (cardWidth / 2);
+      track.style.transform = `translateX(${-offset}px)`;
+    }
+  }, 250);
+});
+
+function drawCard() {
+  if (!cards.length) return;
+
+  // Smoothly unflip all cards first
+  cards.forEach(c => c.classList.remove("flipped"));
+  
+  // Wait for unflip animation to complete before moving
+  setTimeout(() => {
+    const picked = cards[Math.floor(Math.random() * cards.length)];
+    const index = cards.indexOf(picked);
+
+    // Ensure layout is complete before calculating
+    requestAnimationFrame(() => {
+      const viewportWidth = document.querySelector(".viewport").offsetWidth;
+      const cardWidth = picked.offsetWidth + 16;
+
+      const offset =
+        (index * cardWidth) - (viewportWidth / 2) + (cardWidth / 2);
+
+      track.style.transform = `translateX(${-offset}px)`;
+
+      setTimeout(() => {
+        picked.classList.add("flipped");
+      }, 1000);
+    });
+  }, 200);
+}
+</script>
+
+</body>
+</html>
